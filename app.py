@@ -12,7 +12,6 @@ WORKER_URL = os.environ.get(
     "WORKER_PROXY_URL",
     "https://habibi-cinema-proxy.wwkabbani5.workers.dev"
 )
-REDIRECT_URI = f"https://{CLIENT_ID}.discordsays.com"
 
 
 @app.route("/")
@@ -32,7 +31,6 @@ def exchange_token():
             "client_secret": CLIENT_SECRET,
             "grant_type": "authorization_code",
             "code": code,
-            "redirect_uri": REDIRECT_URI,
         },
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
