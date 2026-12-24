@@ -1,180 +1,86 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Habibi Cinema</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background: #0d0d0d;
-      color: #fff;
-      font-family: 'Segoe UI', Tahoma, sans-serif;
-      height: 100vh;
-      overflow: hidden;
-    }
-    #loading {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      gap: 16px;
-    }
-    .spinner {
-      width: 48px; height: 48px;
-      border: 4px solid rgba(233,30,99,0.3);
-      border-top-color: #e91e63;
-      border-radius: 50%;
-      animation: spin .8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #loading h2 { font-size: 20px; color: #e91e63; }
-    #loading p { color: #888; font-size: 14px; }
-
-    #toolbar {
-      display: none;
-      position: fixed; top: 0; left: 0; right: 0;
-      height: 40px;
-      background: rgba(13,13,13,0.95);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid rgba(233,30,99,0.3);
-      z-index: 1000;
-      align-items: center;
-      padding: 0 16px;
-      gap: 12px;
-      font-size: 13px; color: #ccc;
-    }
-    #toolbar .logo {
-      margin-right: auto;
-      color: #e91e63;
-      font-weight: bold;
-      font-size: 15px;
-    }
-    .viewers { display: flex; align-items: center; gap: 6px; }
-    .dot { width: 8px; height: 8px; background: #4caf50; border-radius: 50%; }
-
-    #movie-frame {
-      display: none;
-      width: 100%;
-      height: calc(100vh - 40px);
-      margin-top: 40px;
-      border: none;
-    }
-
-    #error {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      gap: 12px;
-      text-align: center;
-      padding: 20px;
-    }
-    #error h2 { color: #e91e63; font-size: 20px; }
-    #error p { color: #888; font-size: 14px; max-width: 400px; }
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Habibi Cinema</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;color:#fff;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+#loading{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:16px}
+.spinner{width:48px;height:48px;border:4px solid #333;border-top:4px solid #e91e63;border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loading p{color:#aaa;font-size:14px}
+#error{display:none;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:16px;text-align:center;padding:20px}
+#error h2{color:#e91e63;font-size:20px}
+#error p{color:#aaa;font-size:14px;max-width:400px}
+#error pre{background:#1a1a1a;padding:12px;border-radius:8px;font-size:11px;color:#ff6b6b;max-width:90vw;overflow-x:auto;text-align:left}
+#toolbar{position:fixed;top:0;left:0;right:0;height:40px;background:#111;display:flex;align-items:center;padding:0 12px;gap:8px;z-index:100;border-bottom:1px solid #222;display:none}
+#toolbar .title{color:#e91e63;font-weight:600;font-size:14px}
+#toolbar .viewers{color:#aaa;font-size:12px;margin-left:auto}
+#movie-frame{position:fixed;top:40px;left:0;right:0;bottom:0;border:none;width:100%;height:calc(100vh - 40px)}
+</style>
 </head>
 <body>
+<div id="loading"><div class="spinner"></div><p>🍿 جاري التحميل... Loading cinema...</p></div>
+<div id="error"><h2>❌ Error</h2><p id="error-msg">Something went wrong</p><pre id="error-detail"></pre></div>
+<div id="toolbar"><span class="title">🍿 سينما حبيبي • Habibi Cinema</span><span class="viewers" id="viewer-count"></span></div>
+<iframe id="movie-frame" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen sandbox="allow-scripts allow-same-origin allow-popups allow-forms"></iframe>
 
-  <div id="loading">
-    <div class="spinner"></div>
-    <h2>Loading Habibi Cinema...</h2>
-    <p>Loading Habibi Cinema...</p>
-  </div>
+<script type="module">
+const CLIENT_ID = '1585664023561506889';
+let sdk;
 
-  <div id="error">
-    <h2>Error</h2>
-    <p>Open this from inside Discord</p>
-  </div>
+function showError(msg, detail) {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('error').style.display = 'flex';
+  document.getElementById('error-msg').textContent = msg;
+  if (detail) document.getElementById('error-detail').textContent = detail;
+}
 
-  <div id="toolbar">
-    <span class="logo">Habibi Cinema</span>
-    <div class="viewers">
-      <span class="dot"></span>
-      <span id="viewer-count">1 watching</span>
-    </div>
-  </div>
+try {
+  const { DiscordSDK } = await import('https://esm.sh/@discord/embedded-app-sdk@2.1.0');
+  sdk = new DiscordSDK(CLIENT_ID);
+  await sdk.ready();
 
-  <iframe
-    id="movie-frame"
-    src=""
-    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-    allowfullscreen
-  ></iframe>
+  const { code } = await sdk.commands.authorize({
+    client_id: CLIENT_ID,
+    response_type: 'code',
+    state: '',
+    prompt: 'none',
+    scope: ['identify', 'guilds']
+  });
 
-  <script src="https://unpkg.com/@discord/embedded-app-sdk/dist/embedded-app-sdk.umd.js"></script>
-  <script>
-    const CLIENT_ID = '1585664023561506889';
+  const tokenRes = await fetch('/api/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code })
+  });
+  const { access_token } = await tokenRes.json();
 
-    async function start() {
-      // Try multiple possible global names for the UMD build
-      const SDK = (window.DiscordEmbeddedAppSdk && window.DiscordEmbeddedAppSdk.DiscordSDK)
-                || (window.Discord && window.Discord.DiscordSDK);
-      if (!SDK) {
-        console.error('Discord SDK not found. Globals:', Object.keys(window).filter(k => k.toLowerCase().includes('discord')));
-        showError();
-        return;
-      }
+  await sdk.commands.authenticate({ access_token });
 
-      const discordSdk = new SDK(CLIENT_ID);
+  const urlRes = await fetch('/api/movie-url');
+  const { url } = await urlRes.json();
 
-      try {
-        await discordSdk.ready();
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('toolbar').style.display = 'flex';
+  document.getElementById('movie-frame').src = url;
 
-        const { code } = await discordSdk.commands.authorize({
-          client_id: CLIENT_ID,
-          response_type: 'code',
-          state: '',
-          prompt: 'none',
-          scope: ['identify'],
-        });
+  try {
+    sdk.subscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', (e) => {
+      const count = e.participants?.length || 0;
+      document.getElementById('viewer-count').textContent =
+        count > 0 ? `👥 ${count} watching` : '';
+    });
+  } catch (e) { /* viewer count is optional */ }
 
-        const resp = await fetch('/api/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code }),
-        });
-        const { access_token } = await resp.json();
-
-        await discordSdk.commands.authenticate({ access_token });
-
-        const urlResp = await fetch('/api/movie-url');
-        const { url } = await urlResp.json();
-
-        document.getElementById('loading').style.display = 'none';
-        document.getElementById('toolbar').style.display = 'flex';
-        const frame = document.getElementById('movie-frame');
-        frame.src = url;
-        frame.style.display = 'block';
-
-        updateViewers(discordSdk);
-        discordSdk.subscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', () => {
-          updateViewers(discordSdk);
-        });
-
-      } catch (err) {
-        console.error('Activity error:', err);
-        showError();
-      }
-    }
-
-    async function updateViewers(sdk) {
-      try {
-        const p = await sdk.commands.getActivityInstanceConnectedParticipants();
-        const n = p.participants.length;
-        document.getElementById('viewer-count').textContent =
-          n === 1 ? '1 watching' : n + ' watching';
-      } catch(e) {}
-    }
-
-    function showError() {
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('error').style.display = 'flex';
-    }
-
-    start();
-  </script>
+} catch (err) {
+  showError(
+    'Open this from inside Discord — افتح من داخل ديسكورد',
+    err?.message || String(err)
+  );
+}
+</script>
 </body>
 </html>
