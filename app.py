@@ -1,11 +1,11 @@
 """
 Habibi Cinema — Discord Activity Backend (Flask)
-Deploy this to Railway (free tier).
-Handles Discord OAuth2 token exchange and serves the Activity page.
+Handles Discord OAuth2 token exchange, serves the Activity page,
+and proxies qfilm.tv to bypass iframe restrictions.
 """
 
 import os
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, Response
 import requests as http_requests
 
 app = Flask(__name__, static_folder="static", static_url_path="")
@@ -43,8 +43,62 @@ def exchange_token():
 
 @app.route("/api/movie-url")
 def movie_url():
-    """Return the configured movie website URL."""
-    return jsonify({"url": MOVIE_URL})
+    """Return the proxy URL so the iframe loads through our server."""
+    return jsonify({"url": "/proxy/"})
+
+
+@app.route("/proxy/")
+@app.route("/proxy/<path:path>")
+def proxy(path=""):
+    """Reverse proxy for the movie website — bypasses iframe restrictions."""
+    target_url = f"{MOVIE_URL}/{path}"
+    if request.query_string:
+        target_url += f"?{request.query_string.decode()}"
+
+    try:
+        resp = http_requests.get(
+            target_url,
+            headers={
+                "User-Agent": request.headers.get("User-Agent", ""),
+                "Accept": request.headers.get("Accept", "*/*"),
+                "Accept-Language": request.headers.get("Accept-Language", ""),
+                "Referer": MOVIE_URL,
+            },
+            timeout=15,
+        )
+    except Exception as e:
+        return f"Proxy error: {e}", 502
+
+    excluded = {
+        "x-frame-options",
+        "content-security-policy",
+        "content-encoding",
+        "transfer-encoding",
+        "connection",
+    }
+    headers = {
+        k: v for k, v in resp.raw.headers.items()
+        if k.lower() not in excluded
+    }
+
+    content = resp.content
+    content_type = resp.headers.get("Content-Type", "")
+
+    if "text/html" in content_type:
+        text = content.decode("utf-8", errors="replace")
+        text = text.replace(MOVIE_URL, "/proxy")
+        text = text.replace("https://qfilm.tv", "/proxy")
+        text = text.replace("http://qfilm.tv", "/proxy")
+        text = text.replace("//qfilm.tv", "/proxy")
+        content = text.encode("utf-8")
+        headers["Content-Length"] = str(len(content))
+
+    return Response(
+        content,
+        status=resp.status_code,
+        headers=headers,
+        content_type=content_type,
+    )
 
 
 if __name__ == "__main__":
