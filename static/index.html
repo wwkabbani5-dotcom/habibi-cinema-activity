@@ -60,12 +60,9 @@ try {
 
   await sdk.commands.authenticate({ access_token });
 
-  const urlRes = await fetch('/api/movie-url');
-  const { url } = await urlRes.json();
-
   document.getElementById('loading').style.display = 'none';
   document.getElementById('toolbar').style.display = 'flex';
-  document.getElementById('movie-frame').src = url;
+  document.getElementById('movie-frame').src = '/proxy/';
 
   try {
     sdk.subscribe('ACTIVITY_INSTANCE_PARTICIPANTS_UPDATE', (e) => {
