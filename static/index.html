@@ -104,24 +104,27 @@
     allowfullscreen
   ></iframe>
 
-  <script src="https://unpkg.com/@discord/embedded-app-sdk@1.8.1/dist/embedded-app-sdk.umd.js"></script>
+  <script src="https://unpkg.com/@discord/embedded-app-sdk/dist/embedded-app-sdk.umd.js"></script>
   <script>
-    const { DiscordSDK } = window.DiscordEmbeddedAppSdk || {};
+    const CLIENT_ID = '1585664023561506889';
 
     async function start() {
-      if (!DiscordSDK) {
+      // Try multiple possible global names for the UMD build
+      const SDK = (window.DiscordEmbeddedAppSdk && window.DiscordEmbeddedAppSdk.DiscordSDK)
+                || (window.Discord && window.Discord.DiscordSDK);
+      if (!SDK) {
+        console.error('Discord SDK not found. Globals:', Object.keys(window).filter(k => k.toLowerCase().includes('discord')));
         showError();
         return;
       }
 
-      const clientId = location.hostname.split('.')[0];
-      const discordSdk = new DiscordSDK(clientId);
+      const discordSdk = new SDK(CLIENT_ID);
 
       try {
         await discordSdk.ready();
 
         const { code } = await discordSdk.commands.authorize({
-          client_id: clientId,
+          client_id: CLIENT_ID,
           response_type: 'code',
           state: '',
           prompt: 'none',
