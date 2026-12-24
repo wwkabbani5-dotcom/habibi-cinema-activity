@@ -29,6 +29,7 @@ body{background:#0a0a0a;color:#fff;font-family:system-ui,-apple-system,sans-seri
 
 <script type="module">
 const CLIENT_ID = '1585664023561506889';
+const REDIRECT_URI = `https://${CLIENT_ID}.discordsays.com`;
 let sdk;
 
 function showError(msg, detail) {
@@ -48,7 +49,8 @@ try {
     response_type: 'code',
     state: '',
     prompt: 'none',
-    scope: ['identify', 'guilds']
+    scope: ['identify', 'guilds'],
+    redirect_uri: REDIRECT_URI
   });
 
   const tokenRes = await fetch('/api/token', {
